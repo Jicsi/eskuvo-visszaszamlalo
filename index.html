@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Petra & Ricsi – Esküvő visszaszámláló</title>
+
+  <!-- Google Fonts a romantikus hangulathoz -->
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html,body { height: 100%; }
+
+    body {
+      min-height: 100%;
+      background: url('background.jpg') center/cover no-repeat;
+      position: relative;
+      font-family: 'Quicksand', sans-serif;
+      color: #fff;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 182, 193, 0.25); /* romantikus rózsaszín árnyalat */
+      backdrop-filter: blur(3px);
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 36px 28px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.15);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+      backdrop-filter: blur(6px);
+    }
+
+    .title {
+      font-family: 'Great Vibes', cursive;
+      font-size: 3rem;
+      margin-bottom: 10px;
+      color: #fff0f5;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      opacity: 0.95;
+      margin-bottom: 20px;
+    }
+
+    .target {
+      display: block;
+      margin-top: 5px;
+      font-weight: 600;
+      color: #ffe4e9;
+    }
+
+    .countdown {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .unit {
+      background: rgba(255,255,255,0.18);
+      padding: 18px 12px;
+      border-radius: 14px;
+      box-shadow: inset 0 -2px 0 rgba(255,255,255,0.15);
+    }
+
+    .value {
+      font-size: 2.3rem;
+      font-weight: 700;
+      line-height: 1;
+      color: #fff;
+    }
+
+    .label {
+      font-size: 0.8rem;
+      margin-top: 6px;
+      opacity: 0.9;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .heart {
+      display: inline-block;
+      color: #ffb6c1;
+      font-size: 1.3rem;
+      margin: 0 5px;
+    }
+
+    .controls {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s ease, transform .1s ease;
+    }
+    .btn:hover { background: rgba(255,255,255,0.25); transform: translateY(-2px); }
+
+    .small-note {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+
+    @media (max-width: 640px) {
+      .countdown { grid-template-columns: repeat(2, 1fr); }
+      .title { font-size: 2.3rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay"></div>
+
+  <div class="container">
+    <div class="card">
+      <div class="title">Petra <span class="heart">♥</span> Ricsi</div>
+      <div class="subtitle">Az esküvő időpontja:
+        <span id="humanTarget" class="target"></span>
+      </div>
+
+      <div class="countdown">
+        <div class="unit">
+          <div id="days" class="value">—</div>
+          <div class="label">Nap</div>
+        </div>
+        <div class="unit">
+          <div id="hours" class="value">—</div>
+          <div class="label">Óra</div>
+        </div>
+        <div class="unit">
+          <div id="minutes" class="value">—</div>
+          <div class="label">Perc</div>
+        </div>
+        <div class="unit">
+          <div id="seconds" class="value">—</div>
+          <div class="label">Mp</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="toggleTZ" class="btn">Mutasd helyi időben</button>
+        <button id="fullscreen" class="btn">Teljes képernyő</button>
+        <button id="copyLink" class="btn">Másolható link</button>
+      </div>
+
+      <div class="small-note" id="note">
+        A visszaszámláló a böngésződ helyi idejét használja.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const targetMonth = 9; // október (0-index)
+    const targetDay = 11;
+    const targetHour = 13;
+    const targetMinute = 30;
+
+    function getNextTargetDate() {
+      const now = new Date();
+      let year = now.getFullYear();
+      const candidate = new Date(year, targetMonth, targetDay, targetHour, targetMinute);
+      if (candidate <= now) year++;
+      return new Date(year, targetMonth, targetDay, targetHour, targetMinute);
+    }
+
+    function humanReadable(d) {
+      return d.toLocaleString(undefined, {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    const elDays = document.getElementById('days');
+    const elHours = document.getElementById('hours');
+    const elMinutes = document.getElementById('minutes');
+    const elSeconds = document.getElementById('seconds');
+    const humanTarget = document.getElementById('humanTarget');
+    const noteEl = document.getElementById('note');
+    const toggleTZ = document.getElementById('toggleTZ');
+    const fullscreenBtn = document.getElementById('fullscreen');
+    const copyLinkBtn = document.getElementById('copyLink');
+
+    let targetDate = getNextTargetDate();
+    let showUTC = false;
+    humanTarget.textContent = humanReadable(targetDate);
+
+    function updateCountdown() {
+      const now = new Date();
+      const diff = targetDate - now;
+      if (diff <= 0) {
+        elDays.textContent = "0";
+        elHours.textContent = "0";
+        elMinutes.textContent = "0";
+        elSeconds.textContent = "0";
+        noteEl.textContent = "Gratulálunk! Eljött a nagy nap! 💍";
+        clearInterval(intervalId);
+        return;
+      }
+      const totalSec = Math.floor(diff / 1000);
+      const days = Math.floor(totalSec / 86400);
+      const hours = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      elDays.textContent = days;
+      elHours.textContent = hours.toString().padStart(2,'0');
+      elMinutes.textContent = mins.toString().padStart(2,'0');
+      elSeconds.textContent = secs.toString().padStart(2,'0');
+    }
+
+    updateCountdown();
+    const intervalId = setInterval(updateCountdown, 1000);
+
+    toggleTZ.addEventListener('click', () => {
+      showUTC = !showUTC;
+      if (showUTC) {
+        humanTarget.textContent = targetDate.toUTCString().replace('GMT','UTC');
+        noteEl.textContent = "Az időpont UTC-ben látható.";
+        toggleTZ.textContent = "Mutasd helyi időben";
+      } else {
+        humanTarget.textContent = humanReadable(targetDate);
+        noteEl.textContent = "A visszaszámláló a böngésződ helyi idejét használja.";
+        toggleTZ.textContent = "Mutasd UTC-ben";
+      }
+    });
+
+    fullscreenBtn.addEventListener('click', async () => {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    });
+
+    copyLinkBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        copyLinkBtn.textContent = 'Link másolva!';
+        setTimeout(() => copyLinkBtn.textContent = 'Másolható link', 2000);
+      } catch (err) {
+        alert('Nem sikerült másolni: ' + err);
+      }
+    });
+  </script>
+</body>
+</html>
